@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthPlus - Doctor Appointment Booking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles */
+        .doctor-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .avail-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <img class="h-8 w-auto" src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/43c48cd3-ff7e-4a61-be6c-02c406552ffe.png" alt="HealthPlus logo - green cross with stethoscope icon">
+                        <span class="ml-2 text-xl font-semibold text-green-600">HealthPlus</span>
+                    </div>
+                </div>
+                <div class="hidden sm:ml-6 sm:flex sm:items-center">
+                    <a href="#" class="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-green-600">Home</a>
+                    <a href="#" class="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-green-600">About</a>
+                    <a href="#" class="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-green-600">Contact</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-2xl font-bold text-gray-800">Find Your Doctor</h1>
+            <div class="relative">
+                <input type="text" id="searchInput" placeholder="Search doctors..." 
+                    class="pl-10 pr-4 py-2 w-64 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+                <div class="absolute left-3 top-2.5 text-gray-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="doctorsContainer">
+            <!-- Doctors will be rendered here by JavaScript -->
+        </div>
+    </div>
+
+    <!-- Doctor Details Modal -->
+    <div id="doctorModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-full max-w-2xl shadow-lg rounded-md bg-white">
+            <div class="flex justify-between items-center pb-4 border-b">
+                <h3 class="text-xl font-semibold text-gray-800" id="doctorName">Doctor Details</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-500">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="py-4 flex flex-col md:flex-row gap-6">
+                <div class="w-full md:w-1/3 flex flex-col items-center">
+                    <img id="doctorImage" src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/9ced00b5-250e-45e7-9112-65257a0c0be5.png" alt="Doctor profile picture" class="w-32 h-32 rounded-full object-cover mb-4">
+                    <div id="doctorSpecialty" class="text-green-600 font-medium mb-2">Cardiologist</div>
+                    <span id="doctorExperience" class="text-sm text-gray-500">10 years experience</span>
+                </div>
+                <div class="w-full md:w-2/3">
+                    <h4 class="font-medium text-gray-800 mb-3">About</h4>
+                    <p id="doctorBio" class="text-gray-600 mb-6">Doctor bio text goes here...</p>
+                    
+                    <h4 class="font-medium text-gray-800 mb-3">Availability</h4>
+                    <div class="grid grid-cols-3 gap-2 mb-6" id="availabilitySlots">
+                        <!-- Availability slots will be added here -->
+                    </div>
+
+                    <button onclick="showBookingForm()" class="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition duration-150 ease-in-out">
+                        Book Appointment
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking Form Modal -->
+    <div id="bookingModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-full max-w-md shadow-lg rounded-md bg-white">
+            <div class="flex justify-between items-center pb-4 border-b">
+                <h3 class="text-xl font-semibold text-gray-800">Book Appointment</h3>
+                <button onclick="closeBookingModal()" class="text-gray-400 hover:text-gray-500">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="bookingForm" class="py-4">
+                <input type="hidden" id="selectedDoctorId">
+                <input type="hidden" id="selectedSlot">
+                
+                <div class="mb-4">
+                    <label for="patientName" class="block text-sm font-medium text-gray-700 mb-1">Patient Name</label>
+                    <input type="text" id="patientName" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                </div>
+                <div class="mb-4">
+                    <label for="patientEmail" class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                    <input type="email" id="patientEmail" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                </div>
+                <div class="mb-4">
+                    <label for="patientPhone" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                    <input type="tel" id="patientPhone" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                </div>
+                <div class="mb-6">
+                    <label for="notes" class="block text-sm font-medium text-gray-700 mb-1">Notes (Optional)</label>
+                    <textarea id="notes" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition duration-150 ease-in-out">
+                    Confirm Booking
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-full max-w-md shadow-lg rounded-md bg-white">
+            <div class="text-center py-6">
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
+                    <svg class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+                <h3 class="text-lg font-medium text-gray-900 mb-2">Appointment Booked Successfully!</h3>
+                <p class="text-sm text-gray-500 mb-6">We've sent a confirmation to your email address.</p>
+                <button onclick="closeSuccessModal()" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition duration-150 ease-in-out">
+                    Back to Doctors
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mock doctor data
+        const doctors = [
+            {
+                id: 1,
+                name: "Dr. Sarah Johnson",
+                specialty: "Cardiologist",
+                experience: "12 years",
+                image: "https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/d53e8a03-6d07-45bc-90c3-bc348994c8be.png",
+                bio: "Specializes in heart conditions and cardiovascular diseases. Completed fellowship at Johns Hopkins Hospital.",
+                rating: 4.8,
+                availableToday: true,
+                nextAvailable: "Tue, 2:30 PM",
+                availability: [
+                    "Mon 9:00 AM", "Mon 2:30 PM", 
+                    "Tue 9:30 AM", "Tue 2:30 PM",
+                    "Wed 10:00 AM", "Wed 3:00 PM",
+                    "Fri 9:00 AM", "Fri 1:30 PM"
+                ]
+            },
+            {
+                id: 2,
+                name: "Dr. Michael Chen",
+                specialty: "Neurologist",
+                experience: "8 years",
+                image: "https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/8df25c86-d680-48b0-80de-874e0ee70a28.png",
+                bio: "Expert in neurological disorders. Special interest in migraine treatments and epilepsy management.",
+                rating: 4.6,
+                availableToday: false,
+                nextAvailable: "Thu, 10:30 AM",
+                availability: [
+                    "Thu 10:30 AM", "Thu 3:00 PM",
+                    "Fri 9:30 AM", "Fri 2:00 PM",
+                    "Sat 10:00 AM"
+                ]
+            },
+            {
+                id: 3,
+                name: "Dr. Alicia Rodriguez",
+                specialty: "Pediatrician",
+                experience: "10 years",
+                image: "https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/103bda7b-38a3-45a6-a07d-d843bee08f56.png",
+                bio: "Passionate about children's health. Provides comprehensive care from infancy through adolescence.",
+                rating: 4.9,
+                availableToday: true,
+                nextAvailable: "Today, 4:00 PM",
+                availability: [
+                    "Mon 9:00 AM", "Mon 1:30 PM",
+                    "Wed 10:00 AM", "Wed 2:00 PM",
+                    "Thu 9:30 AM", "Thu 3:30 PM",
+                    "Fri 10:00 AM"
+                ]
+            },
+            {
+                id: 4,
+                name: "Dr. James Wilson",
+                specialty: "Orthopedic Surgeon",
+                experience: "15 years",
+                image: "https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/c2a01637-6319-4240-98b3-bf1ff92619d5.png",
+                bio: "Specializes in joint replacements and sports injuries. Uses minimally invasive techniques whenever possible.",
+                rating: 4.7,
+                availableToday: false,
+                nextAvailable: "Wed, 11:00 AM",
+                availability: [
+                    "Wed 11:00 AM", "Wed 4:00 PM",
+                    "Thu 8:30 AM", "Thu 1:00 PM",
+                    "Fri 9:00 AM"
+                ]
+            },
+            {
+                id: 5,
+                name: "Dr. Priya Patel",
+                specialty: "Dermatologist",
+                experience: "7 years",
+                image: "https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/09b48293-d79b-4e7e-a7b5-2eb86d32b968.png",
+                bio: "Expert in medical, surgical, and cosmetic dermatology. Focus on skin cancer prevention and treatment.",
+                rating: 4.8,
+                availableToday: true,
+                nextAvailable: "Today, 3:30 PM",
+                availability: [
+                    "Mon 10:00 AM", "Mon 3:00 PM",
+                    "Tue 9:30 AM", "Tue 2:30 PM",
+                    "Thu 10:30 AM", "Thu 4:00 PM",
+                    "Fri 9:00 AM"
+                ]
+            },
+            {
+                id: 6,
+                name: "Dr. Robert Kim",
+                specialty: "Psychiatrist",
+                experience: "9 years",
+                image: "https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/cfa5c769-ba97-453e-a14d-6b31162b8fc0.png",
+                bio: "Specializes in anxiety, depression, and mood disorders. Uses evidence-based therapeutic approaches.",
+                rating: 4.5,
+                availableToday: false,
+                nextAvailable: "Fri, 11:30 AM",
+                availability: [
+                    "Mon 1:00 PM", "Mon 5:00 PM",
+                    "Wed 10:30 AM", "Wed 3:00 PM",
+                    "Fri 11:30 AM"
+                ]
+            }
+        ];
+
+        // Current state
+        let currentState = {
+            selectedDoctorId: null,
+            selectedSlot: null,
+            displayedDoctors: [...doctors]
+        };
+
+        // DOM Elements
+        const doctorsContainer = document.getElementById('doctorsContainer');
+        const searchInput = document.getElementById('searchInput');
+
+        // Initialize the page
+        function init() {
+            renderDoctors(currentState.displayedDoctors);
+            
+            // Set up search functionality
+            searchInput.addEventListener('input', (e) => {
+                const searchTerm = e.target.value.toLowerCase();
+                if (searchTerm === '') {
+                    currentState.displayedDoctors = [...doctors];
+                } else {
+                    currentState.displayedDoctors = doctors.filter(doctor => 
+                        doctor.name.toLowerCase().includes(searchTerm) || 
+                        doctor.specialty.toLowerCase().includes(searchTerm)
+                    );
+                }
+                renderDoctors(currentState.displayedDoctors);
+            });
+        }
+
+        // Render doctors list
+        function renderDoctors(doctors) {
+            doctorsContainer.innerHTML = '';
+            
+            if (doctors.length === 0) {
+                doctorsContainer.innerHTML = `
+                    <div class="col-span-3 text-center py-10">
+                        <p class="text-gray-500">No doctors found matching your search.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            doctors.forEach(doctor => {
+                const doctorCard = document.createElement('div');
+                doctorCard.className = 'bg-white rounded-xl shadow-md overflow-hidden doctor-card transition duration-300 ease-in-out';
+                doctorCard.innerHTML = `
+                    <div class="relative">
+                        <img src="${doctor.image}" alt="${doctor.name} - ${doctor.specialty}" class="w-full h-48 object-cover">
+                        <span class="avail-badge px-3 py-1 rounded-full text-xs font-medium ${doctor.availableToday ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">
+                            ${doctor.availableToday ? 'Available Today' : 'Next: ' + doctor.nextAvailable}
+                        </span>
+                    </div>
+                    <div class="p-6">
+                        <h2 class="font-bold text-xl mb-1">${doctor.name}</h2>
+                        <p class="text-green-600 mb-2">${doctor.specialty}</p>
+                        <p class="text-gray-600 text-sm mb-4">${doctor.experience} experience • ★ ${doctor.rating}</p>
+                        <button onclick="showDoctorDetails(${doctor.id})" class="w-full bg-green-50 hover:bg-green-100 text-green-600 font-medium py-2 px-4 rounded-lg transition duration-150 ease-in-out">
+                            View Profile
+                        </button>
+                    </div>
+                `;
+                doctorsContainer.appendChild(doctorCard);
+            });
+        }
+
+        // Show doctor details modal
+        function showDoctorDetails(doctorId) {
+            const doctor = doctors.find(d => d.id === doctorId);
+            if (!doctor) return;
+            
+            currentState.selectedDoctorId = doctorId;
+            
+            document.getElementById('doctorName').textContent = doctor.name;
+            document.getElementById('doctorImage').src = doctor.image;
+            document.getElementById('doctorImage').alt = `Dr. ${doctor.name} - ${doctor.specialty}`;
+            document.getElementById('doctorSpecialty').textContent = doctor.specialty;
+            document.getElementById('doctorExperience').textContent = doctor.experience + ' experience';
+            document.getElementById('doctorBio').textContent = doctor.bio;
+            
+            // Populate availability slots
+            const availabilitySlots = document.getElementById('availabilitySlots');
+            availabilitySlots.innerHTML = '';
+            doctor.availability.forEach(slot => {
+                const slotButton = document.createElement('button');
+                slotButton.className = 'bg-gray-100 hover:bg-green-50 text-gray-800 py-2 px-3 rounded text-sm text-center border border-gray-200 transition';
+                slotButton.textContent = slot;
+                slotButton.onclick = function() {
+                    // Remove previously selected class
+                    document.querySelectorAll('#availabilitySlots button').forEach(btn => {
+                        btn.classList.remove('bg-green-100', 'border-green-300', 'text-green-800');
+                    });
+                    // Add selected class to clicked button
+                    slotButton.classList.add('bg-green-100', 'border-green-300', 'text-green-800');
+                    currentState.selectedSlot = slot;
+                };
+                availabilitySlots.appendChild(slotButton);
+            });
+            
+            document.getElementById('doctorModal').classList.remove('hidden');
+        }
+
+        // Close doctor details modal
+        function closeModal() {
+            document.getElementById('doctorModal').classList.add('hidden');
+        }
+
+        // Show booking form
+        function showBookingForm() {
+            if (!currentState.selectedSlot) {
+                alert('Please select an available time slot');
+                return;
+            }
+            document.getElementById('selectedDoctorId').value = currentState.selectedDoctorId;
+            document.getElementById('selectedSlot').value = currentState.selectedSlot;
+            document.getElementById('doctorModal').classList.add('hidden');
+            document.getElementById('bookingModal').classList.remove('hidden');
+        }
+
+        // Close booking modal
+        function closeBookingModal() {
+            document.getElementById('bookingModal').classList.add('hidden');
+            document.getElementById('bookingForm').reset();
+        }
+
+        // Handle form submission
+        document.getElementById('bookingForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // In a real app, you would send this data to a server
+            const patientName = document.getElementById('patientName').value;
+            const patientEmail = document.getElementById('patientEmail').value;
+            const selectedDoctor = doctors.find(d => d.id === parseInt(document.getElementById('selectedDoctorId').value));
+            
+            // Show success message
+            document.getElementById('bookingModal').classList.add('hidden');
+            document.getElementById('successModal').classList.remove('hidden');
+            
+            // Clear form
+            document.getElementById('bookingForm').reset();
+        });
+
+        // Close success modal
+        function closeSuccessModal() {
+            document.getElementById('successModal').classList.add('hidden');
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
+
